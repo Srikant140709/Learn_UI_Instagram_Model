@@ -1,0 +1,26 @@
+/* ── RESET & BASE ──────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --color-bg:        #fafafa;
+  --color-surface:   #ffffff;
+  --color-border:    #dbdbdb;
+  --color-text:      #262626;
+  --color-muted:     #8e8e8e;
+  --color-accent:    #e63946;   /* like red */
+  --color-save:      #262626;
+  --color-story-ring:#c13584;   /* unseen story gradient start */
+  --radius-avatar:   50%;
+  --topbar-h:        56px;
+  --bottomnav-h:     56px;
+  --max-col:         470px;     /* mobile-first column cap */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+body { min-height: 100dvh; }
+
+button { background: none; border: none; cursor: pointer; color: inherit; }
+img    { display: block; max-width: 100%; }
