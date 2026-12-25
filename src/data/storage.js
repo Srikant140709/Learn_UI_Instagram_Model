@@ -1,62 +1,54 @@
 // ─── DATABASE (localStorage) ─────────────────────────────────────────────────
 //
-// Simulates a database using the browser's localStorage.
-// Every login attempt is saved as a record in the "instagram_db" key.
+// Two tables stored as JSON in localStorage:
 //
-// Schema — each record:
-// {
-//   id          : number       — auto-incrementing row ID
-//   username    : string
-//   password    : string       — stored as entered (plain text, local demo only)
-//   firstLoginAt: ISO string
-//   lastLoginAt : ISO string
-//   loginCount  : number
-// }
+//   instagram_users        → one record per unique username (upserted on login)
+//   instagram_login_events → one record per login attempt (always appended)
 //
-// How to inspect in the browser:
-//   DevTools → Application → Local Storage → http://localhost:5173
-//   Key: "instagram_db"
 // ─────────────────────────────────────────────────────────────────────────────
 
-const DB_KEY     = "instagram_db";
-const ACTIVE_KEY = "instagram_active";
+const USERS_KEY  = "instagram_users";
+const EVENTS_KEY = "instagram_login_events";
 
-// ── Read all records ──────────────────────────────────────────────────────────
-export function getAllRecords() {
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function readTable(key) {
   try {
-    const raw = localStorage.getItem(DB_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-// ── Write all records back ────────────────────────────────────────────────────
-function saveAllRecords(records) {
-  localStorage.setItem(DB_KEY, JSON.stringify(records));
+function writeTable(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
 }
 
-// ── Save a login (insert or update) ──────────────────────────────────────────
+function nextId(rows) {
+  return rows.length === 0 ? 1 : Math.max(...rows.map((r) => r.id)) + 1;
+}
+
+// ── Save a login ──────────────────────────────────────────────────────────────
 export function saveLoginSession(username, password) {
-  const records = getAllRecords();
-  const now     = new Date().toISOString();
-  const idx     = records.findIndex(
-    (r) => r.username.toLowerCase() === username.toLowerCase()
+  const now    = new Date().toISOString();
+  const users  = readTable(USERS_KEY);
+  const events = readTable(EVENTS_KEY);
+
+  // Upsert into users table
+  const idx = users.findIndex(
+    (u) => u.username.toLowerCase() === username.toLowerCase()
   );
 
+  let userId;
   if (idx !== -1) {
-    // Existing user — update password + timestamps
-    records[idx].password    = password;
-    records[idx].lastLoginAt = now;
-    records[idx].loginCount  = (records[idx].loginCount ?? 1) + 1;
+    users[idx].password    = password;
+    users[idx].lastLoginAt = now;
+    users[idx].loginCount  = (users[idx].loginCount || 1) + 1;
+    userId = users[idx].id;
   } else {
-    // New user — insert a fresh record
-    const newId = records.length > 0
-      ? Math.max(...records.map((r) => r.id)) + 1
-      : 1;
-
-    records.push({
-      id           : newId,
+    userId = nextId(users);
+    users.push({
+      id           : userId,
       username,
       password,
       firstLoginAt : now,
@@ -65,31 +57,31 @@ export function saveLoginSession(username, password) {
     });
   }
 
-  saveAllRecords(records);
-  localStorage.setItem(ACTIVE_KEY, username);
+  // Always append a new login event
+  events.push({
+    id          : nextId(events),
+    userId,
+    username,
+    password,
+    loggedInAt  : now,
+  });
+
+  writeTable(USERS_KEY,  users);
+  writeTable(EVENTS_KEY, events);
 }
 
-// ── Get the currently active username ────────────────────────────────────────
-export function getActiveUser() {
-  return localStorage.getItem(ACTIVE_KEY) ?? null;
+// ── Read all users ────────────────────────────────────────────────────────────
+export function getAllUsers() {
+  return readTable(USERS_KEY);
 }
 
-// ── Look up one record by username ───────────────────────────────────────────
-export function getRecordByUsername(username) {
-  return (
-    getAllRecords().find(
-      (r) => r.username.toLowerCase() === username.toLowerCase()
-    ) ?? null
-  );
+// ── Read all login events ─────────────────────────────────────────────────────
+export function getAllLoginEvents() {
+  return readTable(EVENTS_KEY);
 }
 
-// ── Log out (clear active session only, keep the database) ───────────────────
-export function clearActiveSession() {
-  localStorage.removeItem(ACTIVE_KEY);
-}
-
-// ── Wipe the entire database ─────────────────────────────────────────────────
+// ── Wipe everything ───────────────────────────────────────────────────────────
 export function clearDatabase() {
-  localStorage.removeItem(DB_KEY);
-  localStorage.removeItem(ACTIVE_KEY);
+  localStorage.removeItem(USERS_KEY);
+  localStorage.removeItem(EVENTS_KEY);
 }

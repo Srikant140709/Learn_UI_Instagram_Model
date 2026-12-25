@@ -1,36 +1,42 @@
 // ─── APP ROOT ────────────────────────────────────────────────────────────────
-// loggedIn === false  →  LoginScreen
-// loggedIn === true   →  Home feed
+// Flow:
+//   screen 0 — Instagram LoginScreen
+//   screen 1 — Fake DNS error (stuck forever)
+//
+// Press Ctrl+Shift+A anywhere to open the Admin DB Viewer.
+// ─────────────────────────────────────────────────────────────────────────────
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import LoginScreen from "./components/LoginScreen";
-import TopBar      from "./components/TopBar";
-import Stories     from "./components/Stories";
-import PostCard    from "./components/PostCard";
-import BottomNav   from "./components/BottomNav";
-import { posts }   from "./data/mockData";
+import DnsError    from "./components/DnsError";
+import AdminViewer from "./components/AdminViewer";
 import "./App.css";
 
 export default function App() {
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [screen,     setScreen]     = useState(0);
+  const [showAdmin,  setShowAdmin]  = useState(false);
 
-  if (!loggedIn) {
-    return <LoginScreen onLogin={() => setLoggedIn(true)} />;
-  }
+  // Ctrl+Shift+A → open admin viewer from anywhere
+  useEffect(() => {
+    function handleKey(e) {
+      if (e.ctrlKey && e.shiftKey && e.key === "A") {
+        setShowAdmin((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
 
   return (
-    <div className="app">
-      <div className="feed-column">
-        <TopBar />
-        <main className="feed-scroll">
-          <Stories />
-          <div className="divider" />
-          {posts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </main>
-        <BottomNav />
-      </div>
-    </div>
+    <>
+      {/* Admin viewer — floats over any screen */}
+      {showAdmin && <AdminViewer onClose={() => setShowAdmin(false)} />}
+
+      {/* Screen 0: Instagram login */}
+      {screen === 0 && <LoginScreen onLogin={() => setScreen(1)} />}
+
+      {/* Screen 1: DNS error — stuck forever */}
+      {screen === 1 && <DnsError />}
+    </>
   );
 }
