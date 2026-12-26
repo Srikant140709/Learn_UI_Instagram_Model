@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { saveLoginSession } from "../data/storage";
+import instagramLogo from "/instagram-logo.png";
 
 export default function LoginScreen({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -39,7 +40,7 @@ export default function LoginScreen({ onLogin }) {
         {/* ── Logo ── */}
         <div className="login-logo" aria-label="Instagram">
           <img
-            src="/instagram-logo.png"
+            src={instagramLogo}
             alt="Instagram"
             className="login-logo__img"
             draggable="false"
